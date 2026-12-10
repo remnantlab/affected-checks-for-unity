@@ -67,3 +67,14 @@ def test_the_filter_names_whole_classes():
     p = unity.test_filter(FX)
     assert re.search(p, "G.CamTests.A") and re.search(p, "G.CamTests+Inner.A") and not re.search(p, "G.CamTestsMore.A")
     assert unity.test_filter(FX * 2000) == ""
+
+
+def test_an_empty_run_is_fine_only_where_it_may_be(tmp_path, fake):
+    empty = '<test-run total="0" passed="0"/>'
+    assert not fake(xml=empty).ok
+    assert unity.run_tests("unity", tmp_path, "EditMode", None, tmp_path / "out", 5, [], may_be_empty=True).ok
+
+
+def test_a_class_is_unseen_though_another_begins_with_its_name(tmp_path, fake):
+    r = fake(xml=GOOD.replace("G.CamTests.A", "G.CamTestsMore.A"))
+    assert r.unseen == ["G.CamTests"]

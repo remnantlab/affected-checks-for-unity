@@ -39,9 +39,13 @@ def find(root: Path, given: str | None) -> str:
     raise SystemExit(f"Unity {v} not found. Give its path with --unity or the UNITY_EDITOR variable.")
 
 
+def _pattern(fixture: Fixture) -> str:
+    return rf"^{re.escape(fixture.full)}(?!\w)"
+
+
 def test_filter(fixtures: list[Fixture]) -> str:
     """Unity's -testFilter for these classes: patterns on a test's full name, or "" for every test."""
-    out = ";".join(rf"^{re.escape(f.full)}(?!\w)" for f in fixtures)
+    out = ";".join(_pattern(f) for f in fixtures)
     return "" if len(out) > _FILTER_MAX else out
 
 
@@ -66,7 +70,7 @@ def _problem(code: int | None, log: str, timeout: int) -> str:
 
 
 def run_tests(unity: str, root: Path, mode: str, fixtures: list[Fixture] | None, out: Path, timeout: int,
-              extra: list[str]) -> Result:
+              extra: list[str], may_be_empty: bool = False) -> Result:
     """Run these classes, or every test of the mode if *fixtures* is None."""
     out.mkdir(parents=True, exist_ok=True)
     xml, log = out / f"{mode}.xml", out / f"{mode}.log"
@@ -87,8 +91,8 @@ def run_tests(unity: str, root: Path, mode: str, fixtures: list[Fixture] | None,
               for c in top.iter("test-case") if c.get("result") == "Failed"]
     res = Result(mode, code == 0 and not failed, int(top.get("passed", 0)), failed)
     if fixtures:                                        # abstract, or behind an #if, or misread by the scan
-        res.unseen = [f.full for f in fixtures if not any(n.startswith(f.full) for n in names)]
-    if not int(top.get("total", 0)):
+        res.unseen = [f.full for f in fixtures if not any(re.match(_pattern(f), n) for n in names)]
+    if not int(top.get("total", 0)) and not (may_be_empty and code == 0):
         res.ok, res.problem = False, "no test ran, though some were picked"
     elif not res.ok and not failed:
         res.problem = f"Unity stopped with exit code {code}; see {log}"

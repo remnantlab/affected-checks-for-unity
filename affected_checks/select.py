@@ -10,7 +10,7 @@ from pathlib import Path
 from .project import Fixture, Project
 
 # Nothing in the files says who depends on these.
-_EVERYTHING = re.compile(r"^(ProjectSettings/|Packages/[^/]+$)|\.(asmdef|asmref|rsp|dll)(\.meta)?$")
+_EVERYTHING = re.compile(r"^(ProjectSettings/|Packages/[^/]+$)|\.(asmdef|asmref|rsp|dll|so|dylib|a|jslib)(\.meta)?$|\.bundle(/|\.meta$)")
 
 
 @dataclass
@@ -53,6 +53,9 @@ def changes(root: Path, since: str) -> list[Change]:
 
 def pick(project: Project, changed: list[Change]) -> Picked:
     out = Picked([], changed=changed)
+    if changed and project.opaque:
+        out.everything = f"{project.opaque} is not text (binary serialization, or Git LFS not pulled?)"
+        changed = []
     files = {f.removesuffix(".meta") for f in project.files}
     for c in changed:
         script = project.scripts.get(c.path)
@@ -80,7 +83,7 @@ def pick(project: Project, changed: list[Change]) -> Picked:
     while queue:
         f = queue.popleft()
         if f in project.startup and not out.everything:
-            out.everything = f"{f} runs on its own at start-up and reaches the change"
+            out.everything = f"{f} is loaded whatever the test and reaches the change"
         for user in sorted(used_by[f]):
             if user not in came:
                 came[user] = f

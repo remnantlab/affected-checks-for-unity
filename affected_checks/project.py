@@ -11,6 +11,7 @@ from pathlib import Path
 from . import csharp
 
 _GUID = re.compile(rb'guid[\W]{1,6}([0-9a-f]{32})')      # guid: in YAML, guid= in UXML, \"guid\":\" in a graph
+_CLASS = re.compile(rb"\bclass: ([^\s,}]+)")             # what [SerializeReference] holds is stored by name
 # Files that hold GUIDs without being YAML.
 _TEXT = (".meta", ".uxml", ".uss", ".tss", ".shadergraph", ".shadersubgraph", ".inputactions")
 # A script that says one of these may read any file the pattern matches: the exact one is known only at run time.
@@ -51,6 +52,9 @@ class Project:
         self.files = self._list()
         self.scripts = {f: csharp.scan(self._text(f)) for f in self.files if f.endswith(".cs")}
         self.startup = {f for f, s in self.scripts.items() if s.startup or s.editor_startup}
+        manifest = self.root / "Packages/manifest.json"
+        self.testables = bool(manifest.is_file() and _json(manifest).get("testables"))    # tests outside the project
+        self.opaque = ""                                # a scene or prefab that is not text
         self.uses = self._edges()
         self.fixtures = self._fixtures()
 
@@ -107,9 +111,20 @@ class Project:
             path = self.root / f
             with path.open("rb") as h:
                 if not f.endswith(_TEXT) and h.read(5) != b"%YAML":
+                    if f.endswith((".unity", ".prefab")):
+                        self.opaque = f
                     continue
+            data = path.read_bytes()
             owner = f.removesuffix(".meta")             # an importer's settings belong to their asset
-            uses[owner] |= {guid[g] for g in _GUID.findall(path.read_bytes()) if g in guid}
+            uses[owner] |= {guid[g] for g in _GUID.findall(data) if g in guid}
+            for name in _CLASS.findall(data):
+                uses[owner] |= where.get(re.split("[/+`]", name.decode(errors="replace"))[-1], set())
+        # What the project's settings name is loaded whatever the test: the render pipeline, preloaded assets...
+        for path in (self.root / "ProjectSettings").glob("*.asset"):
+            data = path.read_bytes()
+            if path.name == "EditorBuildSettings.asset":            # but not the list of scenes
+                data = data.partition(b"m_configObjects")[2]
+            self.startup |= {guid[g] for g in _GUID.findall(data) if g in guid}
         for f, to in uses.items():
             to.discard(f)
         return uses

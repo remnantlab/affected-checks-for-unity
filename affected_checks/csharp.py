@@ -14,14 +14,16 @@ _TYPE = r"(?:class|struct|interface|enum|record(?:\s+(?:class|struct))?)"
 _TOKEN = re.compile(
     r"\bnamespace\s+(?P<ns>[\w.]+)\s*(?P<nsend>[{;])"
     rf"|\b{_TYPE}\s+(?P<type>[^\W\d]\w*)(?P<head>[^{{;]*)"
-    r"|(?P<test>\[[^\[\]]*\b(?:Test|UnityTest|TestCase|TestCaseSource|Theory|Performance)\b)"
+    r"|(?P<test>\[[^\[\]]*\b(?:Test|UnityTest|TestCase|TestCaseSource|Theory|Performance|Combinatorial|Pairwise|Sequential)"
+    r"(?:Attribute)?\b)"
     r"|(?P<brace>[{};])")
 _DELEGATE = re.compile(r"\bdelegate\s+[^;({]*?([^\W\d]\w*)\s*(?:<[^;({]*>)?\s*\(")
 _EXTENSION = re.compile(r"([^\W\d]\w*)\s*(?:<[^;({]*>)?\s*\(\s*(?:\[[^\]]*\]\s*)?this\b")
 _WORD = re.compile(r"[^\W\d]\w*")
 _PATH = re.compile(r'"(?:\./)?((?:Assets|Packages)\b(?:[/\\][^"{]*)?)')   # up to where an interpolated part begins
-_STARTUP = re.compile(r"\[[^\]]*\b(?:RuntimeInitializeOnLoadMethod|SetUpFixture)\b")
-_EDITOR_STARTUP = re.compile(r"\[[^\]]*\b(?:InitializeOnLoad|InitializeOnLoadMethod)\b")
+_STARTUP = re.compile(r"\[[^\]]*\b(?:RuntimeInitializeOnLoadMethod|SetUpFixture)(?:Attribute)?\b")
+_EDITOR_STARTUP = re.compile(r"\[[^\]]*\b(?:InitializeOnLoad|InitializeOnLoadMethod|InitializeOnEnterPlayMode|DidReloadScripts)\b"
+                             r"|:[^{};]*\b(?:AssetPostprocessor|ScriptedImporter)\b")
 
 
 @dataclass
@@ -39,7 +41,7 @@ class Script:
     mentions: set[str] = field(default_factory=set)     # every word, strings included (reflection, paths)
     paths: set[str] = field(default_factory=set)        # project paths in its strings, or how they begin
     startup: bool = False                               # runs by itself, whatever the test
-    editor_startup: bool = False                        # the same, when the editor opens
+    editor_startup: bool = False                        # the same, in the editor: on opening, on an import
     global_using: bool = False
 
 

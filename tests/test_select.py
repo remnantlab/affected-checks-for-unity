@@ -191,3 +191,32 @@ def test_tests_inherited_from_a_base_fixture(root):
 def test_the_reason_lists_only_files(root):
     got = after(root, "Assets/Data/items.txt")
     assert got.why == {"ItemTests": ["Assets/Tests/ItemTests.cs", "Assets/Data/items.txt"]}
+
+
+@pytest.mark.parametrize("path, text", [
+    ("Assets/Plugins/x86_64/libthing.so", "old"),
+    ("Assets/Editor/Scale.cs", "class Scale : UnityEditor.AssetPostprocessor { }"),
+    ("Assets/Settings/Pipeline.asset", "%YAML 1.1\n"),          # named by GraphicsSettings below
+    ("Assets/Scenes/Binary.unity", "\0\0"),
+])
+def test_what_no_file_points_to_picks_all(root, path, text):
+    new = {path: text, "Assets/Settings/Pipeline.asset.meta": "guid: " + "a" * 32,
+           "ProjectSettings/GraphicsSettings.asset": "%YAML 1.1\n m_Pipeline: {fileID: 1, guid: " + "a" * 32 + "}"}
+    for name, body in new.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(body)
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"], cwd=root, check=True)
+    assert path in after(root, path).everything
+
+
+def test_a_class_an_asset_holds_by_name(root):
+    (root / "Assets/Scenes/Town.unity").write_text(
+        "%YAML 1.1\n type: {class: Cam, ns: , asm: Assembly-CSharp}", encoding="utf-8")
+    got = pick(Project(root), [Change("Assets/Code/Camera.cs")])
+    assert [f.full for f in got.fixtures] == ["G.CamTests", "TownTests"]
+
+
+def test_attributes_by_their_full_names():
+    assert scan("class A { [NUnit.Framework.TestAttribute] void B() { } }").types[0].tests
+    assert scan("class A { [Combinatorial] void B([Values] bool b) { } }").types[0].tests

@@ -18,15 +18,16 @@ def _show(picked: Picked, total: int) -> None:
         print(f"  {full}: {' <- '.join(path)}")
 
 
-def _run(args, root: Path, picked: Picked) -> int:
+def _run(args, project: Project, picked: Picked) -> int:
+    root = project.root
     results = []
     for mode in ("EditMode", "PlayMode"):
         chosen = [f for f in picked.fixtures if f.mode == mode]
-        if chosen:
+        if chosen or (picked.everything and project.testables):
             editor = unity.find(root, args.unity)
             print(f"{mode}: running", flush=True)
             results.append(unity.run_tests(editor, root, mode, None if picked.everything else chosen,
-                                           Path(args.out).resolve(), args.timeout, args.extra))
+                                           Path(args.out).resolve(), args.timeout, args.extra, not chosen))
     if not results and (picked.everything or any(c.path.endswith(".cs") for c in picked.changed)):
         print("no test to run; compiling", flush=True)
         results.append(unity.compile_only(unity.find(root, args.unity), root, Path(args.out).resolve(),
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "run":
         _show(picked, len(project.fixtures))
-        return _run(args, root, picked)
+        return _run(args, project, picked)
     if args.json:
         modes = {m: [f.full for f in picked.fixtures if f.mode == m] for m in ("EditMode", "PlayMode")}
         print(json.dumps({"changed": [c.path for c in picked.changed], "everything": picked.everything or None,
