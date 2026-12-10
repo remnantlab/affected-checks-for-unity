@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "affected-checks-for-unity"
+version = "0.0.1"
+description = "Run only the Unity tests a change can reach: scripts, scenes, prefabs and data files."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+affected-checks = "affected_checks.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["affected_checks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
