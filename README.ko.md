@@ -83,11 +83,10 @@ affected-checks run -- -nographics           # -- 뒤의 내용은 Unity에 그�
 Windows의 Unity 6.3에서 EditMode와 PlayMode를 시험했습니다. macOS와 Linux의 Unity 에디터에서는 아직 시험하지
 않았습니다.
 
-## `unity vcs affected`와 비교
+## Unity 공식 명령과 비교
 
-Unity의 공식 명령줄 도구에는 변경의 영향을 받는 테스트 어셈블리를 알려 주는 `unity vcs affected`가 있습니다. 어셈블리
-단위로 충분하다면 그것을 쓰세요. 시험해 본 버전(1.0.0-beta.13)에서는 `StreamingAssets`의 JSON 파일을 바꿔도 테스트를
-고르지 않았습니다.
+Unity의 공식 명령줄 도구에도 `unity test --affected`가 있습니다. 1.0.0-beta.13에서 확인한 바로는 테스트 어셈블리 단위로
+고르고, 코드가 아닌 파일이 바뀌면 모든 테스트를 돌립니다. 그 정도로 충분하다면 공식 명령을 쓰세요.
 
 ## 라이선스
 

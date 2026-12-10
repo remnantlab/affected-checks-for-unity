@@ -83,11 +83,10 @@ affected-checks run -- -nographics           # -- より後ろは Unity に渡�
 
 Windows 上の Unity 6.3 で、EditMode と PlayMode を試しました。macOS と Linux の Unity エディターではまだ試していません。
 
-## `unity vcs affected` との違い
+## Unity 公式コマンドとの違い
 
-Unity 公式のコマンドラインツールには、変更の影響を受けるテストアセンブリを示す `unity vcs affected` があります。
-アセンブリ単位で十分なら、そちらをお使いください。試したバージョン（1.0.0-beta.13）では、`StreamingAssets` の JSON
-ファイルを変えてもテストは選ばれませんでした。
+Unity 公式のコマンドラインツールにも `unity test --affected` があります。1.0.0-beta.13 で確認した範囲では、テスト
+アセンブリ単位で選び、コード以外が変わるとすべてのテストを実行します。それで十分なら、そちらをお使いください。
 
 ## ライセンス
 

@@ -10,10 +10,11 @@ _LITERAL = re.compile(
     r'|(?:\$@|@\$|@)"(?:[^"]|"")*"'                     # verbatim
     r'|\$?"(?:\\.|[^"\\\n])*"'
     r"|'(?:\\.|[^'\\\n])+'", re.S)
+_PROSE = re.compile(r"^[ \t]*#[ \t]*(?:region|endregion|error|warning|pragma|line)\b.*", re.M)
 _TYPE = r"(?:class|struct|interface|enum|record(?:\s+(?:class|struct))?)"
 _TOKEN = re.compile(
     r"\bnamespace\s+(?P<ns>[\w.]+)\s*(?P<nsend>[{;])"
-    rf"|\b{_TYPE}\s+(?P<type>[^\W\d]\w*)(?P<head>[^{{;]*)"
+    rf"|\b{_TYPE}\s+@?(?P<type>[^\W\d]\w*)(?P<head>[^{{;#]*)"     # @: Input System writes its classes so
     r"|(?P<test>\[[^\[\]]*\b(?:Test|UnityTest|TestCase|TestCaseSource|Theory|Performance|Combinatorial|Pairwise|Sequential)"
     r"(?:Attribute)?\b)"
     r"|(?P<brace>[{};])")
@@ -50,7 +51,7 @@ def _without(text: str, strings: bool) -> str:
     def sub(m: re.Match) -> str:
         comment = m[0].startswith(("//", "/*"))
         return " " if comment else '""' if strings else m[0]
-    return _LITERAL.sub(sub, text)
+    return _LITERAL.sub(sub, _PROSE.sub("", text))
 
 
 def scan(text: str) -> Script:

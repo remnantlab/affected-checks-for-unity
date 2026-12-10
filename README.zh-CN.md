@@ -79,10 +79,10 @@ affected-checks run -- -nographics           # -- 之后的内容会传给 Unity
 
 已在 Windows 上的 Unity 6.3 中试过 EditMode 和 PlayMode，尚未在 macOS 或 Linux 的 Unity 编辑器上试过。
 
-## 与 `unity vcs affected` 的区别
+## 与 Unity 官方命令的区别
 
-Unity 官方的命令行工具提供 `unity vcs affected`，可以列出受改动影响的测试程序集。如果精确到程序集就够用，请使用它。
-在我们试过的版本（1.0.0-beta.13）中，修改 `StreamingAssets` 里的 JSON 文件没有选中任何测试。
+Unity 官方的命令行工具也有 `unity test --affected`。就我们在 1.0.0-beta.13 中所见，它按测试程序集选择，代码以外的文件
+有改动时会运行所有测试。如果这样就够用，请使用它。
 
 ## 许可证
 

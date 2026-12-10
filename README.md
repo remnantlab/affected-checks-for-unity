@@ -81,11 +81,10 @@ Run `--all` now and then, such as every night.
 
 Tried with Unity 6.3 on Windows, EditMode and PlayMode. Not yet tried with the Unity editor on macOS or Linux.
 
-## Next to `unity vcs affected`
+## Next to Unity's own command
 
-Unity's own command-line tool has `unity vcs affected`, which names the test assemblies a change affects. Use it if
-assemblies are fine enough. In the version we tried (1.0.0-beta.13) a changed JSON file in `StreamingAssets` picked no
-tests.
+Unity's command-line tool has `unity test --affected`. It works by test assembly and runs every test when something
+other than code changed, as far as we could see in 1.0.0-beta.13. If that is fine enough, use it.
 
 ## License
 

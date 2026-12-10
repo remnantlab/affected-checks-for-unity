@@ -220,3 +220,9 @@ def test_a_class_an_asset_holds_by_name(root):
 def test_attributes_by_their_full_names():
     assert scan("class A { [NUnit.Framework.TestAttribute] void B() { } }").types[0].tests
     assert scan("class A { [Combinatorial] void B([Values] bool b) { } }").types[0].tests
+
+
+def test_class_names_that_are_hard_to_read():
+    assert scan("public partial class @Controls : IInputActions { }").declares == {"Controls"}      # Input System's own
+    assert scan("#if A\nclass X\n#else\nclass Y : Z\n#endif\n{ }").declares == {"X", "Y"}
+    assert scan("#region my struct\npublic class V { }\n#endregion").declares == {"V"}

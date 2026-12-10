@@ -78,3 +78,9 @@ def test_an_empty_run_is_fine_only_where_it_may_be(tmp_path, fake):
 def test_a_class_is_unseen_though_another_begins_with_its_name(tmp_path, fake):
     r = fake(xml=GOOD.replace("G.CamTests.A", "G.CamTestsMore.A"))
     assert r.unseen == ["G.CamTests"]
+
+
+def test_a_class_unity_could_not_load_fails(fake):
+    r = fake(xml=GOOD.replace("<test-case", '<test-suite type="TestFixture" fullname="G.Odd" runstate="NotRunnable">'
+                              "</test-suite><test-case"))
+    assert not r.ok and r.failed == ["G.Odd: Unity could not load this class"]
