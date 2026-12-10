@@ -83,8 +83,10 @@ Tried with Unity 6.3 on Windows, EditMode and PlayMode. Not yet tried with the U
 
 ## Next to Unity's own command
 
-Unity's command-line tool has `unity test --affected`. It works by test assembly and runs every test when something
-other than code changed, as far as we could see in 1.0.0-beta.13. If that is fine enough, use it.
+Unity's command-line tool has `unity test --affected`. It skips test assemblies a code change does not reach, and it
+needs the report of an earlier full run. In our trial of version 1.3.0 it ran every test when a data file or a test
+script changed, and when a change reached PlayMode tests. If that is fine enough, use it: it is official and errs on
+the side of running more.
 
 ## License
 
