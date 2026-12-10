@@ -19,6 +19,7 @@ _TOKEN = re.compile(
 _DELEGATE = re.compile(r"\bdelegate\s+[^;({]*?([^\W\d]\w*)\s*(?:<[^;({]*>)?\s*\(")
 _EXTENSION = re.compile(r"([^\W\d]\w*)\s*(?:<[^;({]*>)?\s*\(\s*(?:\[[^\]]*\]\s*)?this\b")
 _WORD = re.compile(r"[^\W\d]\w*")
+_PATH = re.compile(r'"(?:\./)?((?:Assets|Packages)(?:[/\\][^"{]*)?)')   # up to where an interpolated part begins
 _STARTUP = re.compile(r"\[[^\]]*\b(?:RuntimeInitializeOnLoadMethod|SetUpFixture)\b")
 _EDITOR_STARTUP = re.compile(r"\[[^\]]*\b(?:InitializeOnLoad|InitializeOnLoadMethod)\b")
 
@@ -36,6 +37,7 @@ class Script:
     types: list[Type] = field(default_factory=list)
     declares: set[str] = field(default_factory=set)     # type, delegate and extension method names
     mentions: set[str] = field(default_factory=set)     # every word, strings included (reflection, paths)
+    paths: set[str] = field(default_factory=set)        # project paths in its strings, or how they begin
     startup: bool = False                               # runs by itself, whatever the test
     editor_startup: bool = False                        # the same, when the editor opens
     global_using: bool = False
@@ -51,7 +53,8 @@ def _without(text: str, strings: bool) -> str:
 
 def scan(text: str) -> Script:
     code = _without(text, strings=True)
-    out = Script(mentions=set(_WORD.findall(_without(text, strings=False))))
+    said = _without(text, strings=False)
+    out = Script(mentions=set(_WORD.findall(said)), paths={re.sub(r"\\+", "/", p) for p in _PATH.findall(said)})
     out.startup = bool(_STARTUP.search(code))
     out.editor_startup = bool(_EDITOR_STARTUP.search(code))
     out.global_using = bool(re.search(r"\bglobal\s+using\b", code))

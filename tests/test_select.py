@@ -20,6 +20,15 @@ FILES = {
     "Assets/Scenes/Town.unity": "%YAML 1.1\n m_Script: {fileID: 1, guid: " + "d" * 32 + "}",
     "Assets/StreamingAssets/몬스터.json": "{}",
     "Assets/Art/rock.png": "png",
+    "Assets/Data/items.txt": "sword",
+    "Assets/Data/spare.txt": "shield",
+    "Assets/UI/Menu.uxml": '<Style src="project://database/Assets/UI/Menu.uss?fileID=1&amp;guid=' + "e" * 32 + '"/>',
+    "Assets/UI/Menu.uxml.meta": "guid: " + "f" * 32,
+    "Assets/UI/Menu.uss": "Button { }",
+    "Assets/UI/Menu.uss.meta": "guid: " + "e" * 32,
+    "Assets/UI/Menu.prefab": "%YAML 1.1\n sourceAsset: {fileID: 1, guid: " + "f" * 32 + "}",
+    "Assets/Tests/ItemTests.cs": NUNIT + 'class ItemTests { [Test] public void A() { File.ReadAllText("Assets/Data/items.txt"); } }',
+    "Assets/Tests/MenuTests.cs": NUNIT + 'class MenuTests { [Test] public void A() { Load($"Assets/UI/{x}.prefab"); } }',
     "Assets/Tests/T.asmdef": '{"name": "T", "includePlatforms": ["Editor"]}',
     "Assets/Tests/TableTests.cs": NUNIT + "namespace G { class TableTests { [Test] public void A() { new Table(); } } }",
     "Assets/Tests/CamTests.cs": NUNIT + "namespace G;\nclass CamTests { [Test] public void A() { new Cam(); } }",
@@ -57,6 +66,9 @@ def after(root, *paths):
     ("Assets/Code/Wolf.cs", ["EnemyTests"]),                    # the test names only the base class
     ("Assets/Code/Ext.cs", ["ExtTests"]),                       # an extension method names no class
     ("Assets/Code/Door.cs", ["TownTests"]),                     # through the scene it stands in
+    ("Assets/Data/items.txt", ["ItemTests"]),                   # a test names it by its path
+    ("Assets/Data/spare.txt", []),
+    ("Assets/UI/Menu.uss", ["MenuTests"]),                      # prefab -> UXML -> USS, and a path made at run time
     ("Assets/Code/Door.cs.meta", ["TownTests"]),
     ("Assets/Scenes/Town.unity", ["TownTests"]),
     ("Assets/StreamingAssets/몬스터.json", ["G.TableTests"]),    # data, and a name that is not ASCII
@@ -71,13 +83,13 @@ def test_a_change_picks_what_reaches_it(root, path, want):
 @pytest.mark.parametrize("path", ["Packages/manifest.json", "ProjectSettings/ProjectVersion.txt", "Assets/Tests/T.asmdef"])
 def test_a_file_anything_may_depend_on_picks_all(root, path):
     got = after(root, path)
-    assert path in got.everything and len(got.fixtures) == 5
+    assert path in got.everything and len(got.fixtures) == 7
 
 
 def test_a_deleted_file_picks_all(root):
     (root / "Assets/Code/Table.cs").unlink()
     got = pick(Project(root), changes(root, "HEAD"))
-    assert "deleted" in got.everything and len(got.fixtures) == 5
+    assert "deleted" in got.everything and len(got.fixtures) == 7
 
 
 def test_startup_code_that_reaches_the_change_picks_all(root):

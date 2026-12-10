@@ -10,7 +10,9 @@ from pathlib import Path
 
 from . import csharp
 
-_GUID = re.compile(rb"guid: ([0-9a-f]{32})")
+_GUID = re.compile(rb'guid[\W]{1,6}([0-9a-f]{32})')      # guid: in YAML, guid= in UXML, \"guid\":\" in a graph
+# Files that hold GUIDs without being YAML.
+_TEXT = (".meta", ".uxml", ".uss", ".tss", ".shadergraph", ".shadersubgraph", ".inputactions")
 # A script that says one of these may read any file the pattern matches: the exact one is known only at run time.
 _LOADERS = {
     "streamingAssetsPath": re.compile(r"(^|/)StreamingAssets/"),
@@ -72,6 +74,7 @@ class Project:
         for f, s in self.scripts.items():
             for name in s.declares:
                 where[name].add(f)
+        assets = [a for a in self.files if not a.endswith((".cs", ".meta"))]
         for f, s in self.scripts.items():
             for name in s.mentions & where.keys():
                 uses[f] |= where[name]
@@ -84,7 +87,8 @@ class Project:
             if s.editor_startup and not s.startup:
                 continue
             for word in s.mentions & _LOADERS.keys():
-                uses[f] |= {a for a in self.files if not a.endswith((".cs", ".meta")) and _LOADERS[word].search(a)}
+                uses[f] |= {a for a in assets if _LOADERS[word].search(a)}
+            uses[f] |= {a for a in assets if a.startswith(tuple(s.paths))}
 
         guid: dict[bytes, str] = {}
         for f in self.files:
@@ -96,7 +100,7 @@ class Project:
                 continue
             path = self.root / f
             with path.open("rb") as h:
-                if not f.endswith(".meta") and h.read(5) != b"%YAML":
+                if not f.endswith(_TEXT) and h.read(5) != b"%YAML":
                     continue
             owner = f.removesuffix(".meta")             # an importer's settings belong to their asset
             uses[owner] |= {guid[g] for g in _GUID.findall(path.read_bytes()) if g in guid}
