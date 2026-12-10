@@ -27,6 +27,13 @@ _LOADERS = {
 }
 
 
+def _json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except ValueError as e:
+        raise SystemExit(f"{path}: {e}")
+
+
 @dataclass(frozen=True)
 class Fixture:
     full: str
@@ -105,14 +112,23 @@ class Project:
         seen = {t.full: Fixture(t.full, f, self._mode(f)) for f, t in all_types if t.name in bearing}
         return sorted(seen.values(), key=lambda x: x.full)
 
+    def _asmdef(self, reference: str) -> dict:
+        """The asmdef an .asmref names, by name or as GUID:..."""
+        for f in self.files:
+            if f.endswith(".asmdef"):
+                data, meta = _json(self.root / f), self.root / (f + ".meta")
+                guid = _GUID.search(meta.read_bytes()) if meta.is_file() else None
+                if reference == data.get("name") or (guid and reference == "GUID:" + guid[1].decode()):
+                    return data
+        return {}
+
     def _mode(self, rel: str) -> str:
         for folder in (self.root / rel).parents:
             if folder == self.root:
                 break
-            for asmdef in folder.glob("*.asmdef"):
-                try:
-                    data = json.loads(asmdef.read_text(encoding="utf-8-sig"))
-                except ValueError as e:
-                    raise SystemExit(f"{asmdef}: {e}")
+            for path in [*folder.glob("*.asmdef"), *folder.glob("*.asmref")]:
+                data = _json(path)
+                if path.suffix == ".asmref":            # these scripts belong to an assembly elsewhere
+                    data = self._asmdef(data.get("reference", ""))
                 return "EditMode" if data.get("includePlatforms") == ["Editor"] else "PlayMode"
         return "EditMode" if "/Editor/" in rel else "PlayMode"

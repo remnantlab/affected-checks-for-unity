@@ -4,7 +4,7 @@ import pytest
 
 from affected_checks.csharp import scan
 from affected_checks.project import Project
-from affected_checks.select import changes, pick
+from affected_checks.select import Change, changes, pick
 
 NUNIT = "using NUnit.Framework;\n"
 FILES = {
@@ -109,6 +109,37 @@ def test_a_project_below_the_repository_root(root):
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "move"], cwd=root, check=True)
     assert [f.full for f in after(game, "Assets/Code/Camera.cs").fixtures] == ["G.CamTests"]
+
+
+def commit(root):
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "more"], cwd=root, check=True)
+
+
+def test_a_package_outside_the_project_picks_all(root):
+    game = root / "game"
+    game.mkdir()
+    for d in ("Assets", "Packages", "ProjectSettings"):
+        (root / d).rename(game / d)
+    (game / "Packages/manifest.json").write_text('{"dependencies": {"a.b": "file:../../shared"}}')
+    (root / "shared").mkdir()
+    (root / "shared/A.cs").write_text("class A {}")
+    commit(root)
+    assert [f.full for f in after(game, "Assets/Code/Camera.cs").fixtures] == ["G.CamTests"]
+    (root / "README.md").write_text("words")
+    assert not pick(Project(game), changes(game, "HEAD")).everything
+    (root / "shared/A.cs").write_text("class A { int x; }")
+    assert "shared/A.cs" in pick(Project(game), changes(game, "HEAD")).everything
+
+
+def test_a_submodule_picks_all(root):
+    assert "submodule" in pick(Project(root), [Change("Assets/Lib")]).everything
+
+
+def test_an_asmref_takes_the_mode_of_its_assembly(root):
+    (root / "Assets/Play/P.asmdef").unlink()
+    (root / "Assets/Play/P.asmref").write_text('{"reference": "T"}')
+    assert {f.full: f.mode for f in Project(root).fixtures}["TownTests"] == "EditMode"
 
 
 def test_an_unknown_base_is_an_error(root):

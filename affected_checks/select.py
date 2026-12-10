@@ -38,23 +38,36 @@ def changes(root: Path, since: str) -> list[Change]:
     """Everything that differs from where HEAD left *since*, the uncommitted work included."""
     base = _git(root, "merge-base", since, "HEAD").strip()
     # -z: without it git quotes a name that is not ASCII. --no-renames: a move lists the old path too.
-    parts = _git(root, "diff", "--name-status", "--no-renames", "--relative", "-z", base).split("\0")
+    manifest = root / "Packages/manifest.json"
+    # A "file:" package may lie outside the project, so there a change anywhere in the repository counts.
+    local = manifest.is_file() and '"file:' in manifest.read_text(encoding="utf-8-sig")
+    top = root / _git(root, "rev-parse", "--show-cdup").strip() if local else root
+    prefix = _git(root, "rev-parse", "--show-prefix").strip() if local else ""
+    parts = _git(top, "diff", "--name-status", "--no-renames", "--relative", "-z", base).split("\0")
     out = [Change(p, s == "D") for s, p in zip(parts[::2], parts[1::2])]
-    out += [Change(p) for p in _git(root, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if p]
-    return [c for c in out if c.path.startswith(("Assets/", "Packages/", "ProjectSettings/"))]
+    out += [Change(p) for p in _git(top, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if p]
+    inside = tuple(prefix + d for d in ("Assets/", "Packages/", "ProjectSettings/"))
+    return [Change(c.path.removeprefix(prefix), c.deleted) if c.path.startswith(inside) else Change("../" + c.path, c.deleted)
+            for c in out if local or c.path.startswith(inside)]
 
 
 def pick(project: Project, changed: list[Change]) -> Picked:
     out = Picked([], changed=changed)
+    files = {f.removesuffix(".meta") for f in project.files}
     for c in changed:
         script = project.scripts.get(c.path)
         if _EVERYTHING.search(c.path):
             out.everything = f"{c.path} changed, and any test may depend on it"
+        elif c.path.startswith("../"):
+            if re.search(r"\.(cs|unity|prefab|asset|asmdef|json)(\.meta)?$", c.path):
+                out.everything = f"{c.path[3:]} changed, and the project uses a package outside itself"
         elif c.deleted:
             # shortcut: what pointed at a deleted file is gone from the tree; read it from git if this runs too much
             out.everything = f"{c.path} was deleted"
         elif script and script.global_using:
             out.everything = f"{c.path} has a global using"
+        elif c.path.removesuffix(".meta") not in files and not re.search(r"(^|/)\.|~/", c.path):
+            out.everything = f"{c.path} is not a file Unity reads here (a submodule?)"
         if out.everything:
             break
 
