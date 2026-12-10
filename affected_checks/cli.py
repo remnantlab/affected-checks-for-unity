@@ -21,12 +21,14 @@ def _show(picked: Picked, total: int) -> None:
 def _run(args, project: Project, picked: Picked) -> int:
     root = project.root
     results = []
+    everything = picked.everything or args.compare
+    fixtures = project.fixtures if args.compare else picked.fixtures
     for mode in ("EditMode", "PlayMode"):
-        chosen = [f for f in picked.fixtures if f.mode == mode]
-        if chosen or (picked.everything and project.testables):
+        chosen = [f for f in fixtures if f.mode == mode]
+        if chosen or (everything and project.testables):
             editor = unity.find(root, args.unity)
             print(f"{mode}: running", flush=True)
-            results.append(unity.run_tests(editor, root, mode, None if picked.everything else chosen,
+            results.append(unity.run_tests(editor, root, mode, None if everything else chosen,
                                            Path(args.out).resolve(), args.timeout, args.extra, not chosen))
     if not results and (picked.everything or any(c.path.endswith(".cs") for c in picked.changed)):
         print("no test to run; compiling", flush=True)
@@ -38,7 +40,21 @@ def _run(args, project: Project, picked: Picked) -> int:
             print("  " + line.replace("\n", "\n  "))
         if r.unseen:
             print(f"  note: no test ran in {', '.join(r.unseen)}")
+    if args.compare:
+        _compare(picked, [line for r in results for line in r.failed])
     return 0 if all(r.ok for r in results) else 1
+
+
+def _compare(picked: Picked, failed: list[str]) -> None:
+    """Say which failed tests a run without --compare would have skipped."""
+    missed = [] if picked.everything else [f for f in failed if not any(unity.covers(x, f) for x in picked.fixtures)]
+    if missed:
+        print(f"compare: {len(missed)} of {len(failed)} failed tests not picked: missed, or broken before the change")
+        for line in missed:
+            print("  " + line.split(": ")[0])
+    else:
+        print("compare: every failed test was picked" if failed else
+              "compare: no test failed, so this says nothing about what is missed")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,6 +71,8 @@ def main(argv: list[str] | None = None) -> int:
         if name == "list":
             p.add_argument("--json", action="store_true")
         else:
+            p.add_argument("--compare", action="store_true",
+                           help="run every test, then list the failed ones that would have been skipped")
             p.add_argument("--unity", help="path of the Unity editor (default: UNITY_EDITOR, then Unity Hub's folder)")
             p.add_argument("--out", default="affected-checks-results", help="where the results and logs go")
             p.add_argument("--timeout", type=int, default=3600, help="seconds for one Unity run")

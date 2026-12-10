@@ -35,6 +35,7 @@ affected-checks list                         # 未提交的改动会影响哪些
 affected-checks run                          # 运行这些测试
 affected-checks run --since origin/main      # 本分支离开 main 之后的所有改动
 affected-checks run --all                    # 所有测试
+affected-checks run --compare                # 运行所有测试，并列出会被漏掉的
 affected-checks run -- -nographics           # -- 之后的内容会传给 Unity
 ```
 
@@ -75,7 +76,7 @@ affected-checks run -- -nographics           # -- 之后的内容会传给 Unity
 - 脚本用其他方式拼出路径来读取的 `Assets` 内数据文件，例如路径写在另一个文件里。
 - 着色器 `#include` 的文件。
 
-请不时用 `--all` 全部运行一遍，例如每晚一次。
+请不时用 `--compare` 运行一遍，例如每晚一次。它会运行所有测试，然后列出平时会被跳过、但这次失败的测试。
 
 已在 Windows 上的 Unity 6.3 中试过 EditMode 和 PlayMode，尚未在 macOS 或 Linux 的 Unity 编辑器上试过。
 

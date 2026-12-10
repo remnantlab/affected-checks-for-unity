@@ -37,6 +37,7 @@ affected-checks list                         # コミット前の変更が届く
 affected-checks run                          # そのテストを実行
 affected-checks run --since origin/main      # このブランチが main から分かれてからの変更すべて
 affected-checks run --all                    # すべてのテスト
+affected-checks run --compare                # すべて実行し、見落とすはずだったテストを確認
 affected-checks run -- -nographics           # -- より後ろは Unity に渡します
 ```
 
@@ -79,7 +80,8 @@ affected-checks run -- -nographics           # -- より後ろは Unity に渡�
 - 別のファイルに書かれたパスなど、上記以外の方法で組み立てたパスで読み込む `Assets` 内のデータファイル。
 - シェーダーが `#include` するファイル。
 
-毎晩など、ときどき `--all` ですべて実行してください。
+毎晩など、ときどき `--compare` で実行してください。すべてのテストを実行したあと、ふだんなら飛ばしていたテストの
+うち失敗したものを表示します。
 
 Windows 上の Unity 6.3 で、EditMode と PlayMode を試しました。macOS と Linux の Unity エディターではまだ試していません。
 

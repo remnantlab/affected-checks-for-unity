@@ -43,6 +43,11 @@ def _pattern(fixture: Fixture) -> str:
     return rf"^{re.escape(fixture.full)}(?!\w)"
 
 
+def covers(fixture: Fixture, test: str) -> bool:
+    """Whether the filter for this class takes in this test."""
+    return bool(re.match(_pattern(fixture), test))
+
+
 def test_filter(fixtures: list[Fixture]) -> str:
     """Unity's -testFilter for these classes: patterns on a test's full name, or "" for every test."""
     out = ";".join(_pattern(f) for f in fixtures)
@@ -94,7 +99,7 @@ def run_tests(unity: str, root: Path, mode: str, fixtures: list[Fixture] | None,
                for s in top.iter("test-suite") if s.get("type") == "TestFixture" and s.get("runstate") == "NotRunnable"]
     res = Result(mode, code == 0 and not failed, int(top.get("passed", 0)), failed)
     if fixtures:                                        # abstract, or behind an #if, or misread by the scan
-        res.unseen = [f.full for f in fixtures if not any(re.match(_pattern(f), n) for n in names)]
+        res.unseen = [f.full for f in fixtures if not any(covers(f, n) for n in names)]
     if not int(top.get("total", 0)) and not (may_be_empty and code == 0):
         res.ok, res.problem = False, "no test ran, though some were picked"
     elif not res.ok and not failed:

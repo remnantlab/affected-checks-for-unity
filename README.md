@@ -37,6 +37,7 @@ affected-checks list                         # what uncommitted work reaches, an
 affected-checks run                          # run it
 affected-checks run --since origin/main      # everything since this branch left main
 affected-checks run --all                    # every test
+affected-checks run --compare                # every test, then what would have been missed
 affected-checks run -- -nographics           # what follows -- goes to Unity
 ```
 
@@ -77,7 +78,8 @@ Names are matched as words, so it sometimes picks too much.
 - A data file in `Assets` that a script finds by a path put together some other way, such as one stored in another file.
 - Files a shader `#include`s.
 
-Run `--all` now and then, such as every night.
+Run `--compare` now and then, such as every night. It runs every test, then lists the failed ones a normal run would have
+skipped.
 
 Tried with Unity 6.3 on Windows, EditMode and PlayMode. Not yet tried with the Unity editor on macOS or Linux.
 

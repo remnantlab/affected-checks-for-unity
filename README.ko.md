@@ -37,6 +37,7 @@ affected-checks list                         # 커밋하지 않은 변경이 닿
 affected-checks run                          # 그 테스트를 돌리기
 affected-checks run --since origin/main      # 이 브랜치가 main에서 갈라진 뒤의 모든 변경
 affected-checks run --all                    # 모든 테스트
+affected-checks run --compare                # 모든 테스트를 돌리고 놓쳤을 테스트 확인
 affected-checks run -- -nographics           # -- 뒤의 내용은 Unity에 그대로 전달
 ```
 
@@ -78,7 +79,8 @@ affected-checks run -- -nographics           # -- 뒤의 내용은 Unity에 그�
 - 다른 파일에 적어 둔 경로처럼, 스크립트가 그 밖의 방법으로 만든 경로로 찾는 `Assets` 안의 데이터 파일.
 - 셰이더가 `#include`하는 파일.
 
-매일 밤처럼 가끔은 `--all`로 모두 돌려 주세요.
+매일 밤처럼 가끔은 `--compare`로 돌려 주세요. 모든 테스트를 돌린 뒤, 평소라면 건너뛰었을 테스트 중 실패한 것을
+알려 줍니다.
 
 Windows의 Unity 6.3에서 EditMode와 PlayMode를 시험했습니다. macOS와 Linux의 Unity 에디터에서는 아직 시험하지
 않았습니다.
