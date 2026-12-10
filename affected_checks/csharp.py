@@ -19,7 +19,7 @@ _TOKEN = re.compile(
 _DELEGATE = re.compile(r"\bdelegate\s+[^;({]*?([^\W\d]\w*)\s*(?:<[^;({]*>)?\s*\(")
 _EXTENSION = re.compile(r"([^\W\d]\w*)\s*(?:<[^;({]*>)?\s*\(\s*(?:\[[^\]]*\]\s*)?this\b")
 _WORD = re.compile(r"[^\W\d]\w*")
-_PATH = re.compile(r'"(?:\./)?((?:Assets|Packages)(?:[/\\][^"{]*)?)')   # up to where an interpolated part begins
+_PATH = re.compile(r'"(?:\./)?((?:Assets|Packages)\b(?:[/\\][^"{]*)?)')   # up to where an interpolated part begins
 _STARTUP = re.compile(r"\[[^\]]*\b(?:RuntimeInitializeOnLoadMethod|SetUpFixture)\b")
 _EDITOR_STARTUP = re.compile(r"\[[^\]]*\b(?:InitializeOnLoad|InitializeOnLoadMethod)\b")
 

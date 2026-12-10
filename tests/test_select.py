@@ -186,3 +186,8 @@ def test_tests_inherited_from_a_base_fixture(root):
     (root / "Assets/Tests/Base.cs").write_text(NUNIT + "abstract class BaseT { [Test] public void A() {} }")
     (root / "Assets/Tests/Child.cs").write_text("class ChildT : BaseT { }")
     assert {"ChildT", "BaseT"} <= {f.full for f in Project(root).fixtures}
+
+
+def test_the_reason_lists_only_files(root):
+    got = after(root, "Assets/Data/items.txt")
+    assert got.why == {"ItemTests": ["Assets/Tests/ItemTests.cs", "Assets/Data/items.txt"]}

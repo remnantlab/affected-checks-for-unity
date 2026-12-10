@@ -87,8 +87,14 @@ class Project:
             if s.editor_startup and not s.startup:
                 continue
             for word in s.mentions & _LOADERS.keys():
-                uses[f] |= {a for a in assets if _LOADERS[word].search(a)}
-            uses[f] |= {a for a in assets if a.startswith(tuple(s.paths))}
+                uses[f].add(f"<{word}>")
+            uses[f] |= {f"<{p}>" for p in s.paths}
+        # A "<...>" node stands for many files, so that each script using it need not list them all.
+        for node in [n for to in uses.values() for n in to if n[0] == "<"]:
+            if node not in uses:
+                word = node[1:-1]
+                match = _LOADERS[word].search if word in _LOADERS else lambda a: a.startswith(word)
+                uses[node] = {a for a in assets if match(a)}
 
         guid: dict[bytes, str] = {}
         for f in self.files:

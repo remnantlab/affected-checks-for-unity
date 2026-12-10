@@ -94,7 +94,8 @@ def pick(project: Project, changed: list[Change]) -> Picked:
             out.fixtures.append(fx)
             path, f = [], fx.file
             while f is not None:
-                path.append(f)
+                if f[0] != "<":                         # Project's stand-in for many files
+                    path.append(f)
                 f = came[f]
             out.why[fx.full] = path
     return out

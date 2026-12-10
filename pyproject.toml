@@ -4,11 +4,22 @@ build-backend = "hatchling.build"
 
 [project]
 name = "affected-checks-for-unity"
-version = "0.0.1"
+version = "0.1.0"
 description = "Run only the Unity tests a change can reach: scripts, scenes, prefabs and data files."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
+keywords = ["unity", "testing", "ci", "csharp", "test-impact-analysis", "game-development"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Games/Entertainment",
+]
+
+[project.urls]
+Homepage = "https://github.com/remnantlab/affected-checks-for-unity"
+Issues = "https://github.com/remnantlab/affected-checks-for-unity/issues"
+Changelog = "https://github.com/remnantlab/affected-checks-for-unity/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
